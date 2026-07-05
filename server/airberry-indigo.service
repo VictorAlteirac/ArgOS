@@ -1,0 +1,16 @@
+[Unit]
+Description=INDIGO server pour AirBerry (cible de dev, port 7625)
+After=network.target
+
+[Service]
+# Tourne en astro (pas le user 'indigo' du paquet) : AirBerry doit pouvoir lire
+# les FITS écrits par CCD_LOCAL_MODE.DIR dans /home/astro/.
+User=astro
+# Phase de portage : simulateur + agent Imager. On ajoutera indigo_ccd_ptp (Canon),
+# indigo_agent_mount/guider/astap quand ces chantiers arrivent.
+ExecStart=/usr/bin/indigo_server -p 7625 indigo_ccd_simulator indigo_agent_imager
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

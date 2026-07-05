@@ -1,0 +1,16 @@
+# dépendances / builds
+node_modules/
+webapp/dist/
+webapp/node_modules/
+server/venv/
+__pycache__/
+*.pyc
+
+# artefacts de déploiement / temporaires
+*.tgz
+.airberry-deploy.tgz
+webapp/shot.mjs
+webapp/*.mjs
+
+# données locales
+airberry-data/

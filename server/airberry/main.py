@@ -1,0 +1,241 @@
+"""AirBerry L3 — API REST + WebSocket, sert aussi la PWA (L4).
+
+Le pilotage matériel est délégué à un backend (INDI direct ou agents INDIGO),
+choisi par la variable d'env AIRBERRY_BACKEND (défaut : indi).
+
+Démarrage : uvicorn airberry.main:app --host 0.0.0.0 --port 8080
+"""
+
+import asyncio
+import contextlib
+import json
+import logging
+import os
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from .backends import (
+    BackendError,
+    BusyError,
+    DeviceNotFoundError,
+    HardwareError,
+    NoCameraError,
+    NotConnectedError,
+    make_backend,
+)
+from .images import ImageStore
+
+logging.basicConfig(level=logging.INFO,
+                    format="%(asctime)s %(name)s %(levelname)s %(message)s")
+log = logging.getLogger("airberry.main")
+
+BACKEND_NAME = os.environ.get("AIRBERRY_BACKEND", "indi")
+WEBAPP_DIST = Path(__file__).resolve().parent.parent.parent / "webapp" / "dist"
+
+_HTTP_CODES = {
+    DeviceNotFoundError: 404,
+    HardwareError: 502,
+    NotConnectedError: 409,
+    BusyError: 409,
+    NoCameraError: 409,
+}
+
+
+def _raise_http(exc: BackendError):
+    for klass, code in _HTTP_CODES.items():
+        if isinstance(exc, klass):
+            raise HTTPException(code, str(exc))
+    raise HTTPException(400, str(exc))
+
+
+class Hub:
+    """Diffusion des événements JSON vers tous les WebSockets connectés."""
+
+    def __init__(self):
+        self.sockets: set[WebSocket] = set()
+
+    async def broadcast(self, message: dict):
+        dead = []
+        for ws in self.sockets:
+            try:
+                await ws.send_text(json.dumps(message))
+            except Exception:
+                dead.append(ws)
+        for ws in dead:
+            self.sockets.discard(ws)
+
+
+hub = Hub()
+store = ImageStore()
+backend = make_backend(BACKEND_NAME, hub.broadcast, store)
+
+
+@contextlib.asynccontextmanager
+async def lifespan(app: FastAPI):
+    log.info("backend matériel : %s", BACKEND_NAME)
+    await backend.start()
+    yield
+    await backend.stop()
+
+
+app = FastAPI(title="AirBerry", lifespan=lifespan)
+
+
+# ---- modèles -------------------------------------------------------------------
+
+class SelectBody(BaseModel):
+    device: str
+
+
+class OptionBody(BaseModel):
+    property: str
+    element: str
+
+
+class SequenceBody(BaseModel):
+    exposure: float = Field(gt=0, le=3600)
+    count: int = Field(gt=0, le=1000)
+    interval: float = Field(default=0.0, ge=0, le=3600)
+
+
+# ---- API -----------------------------------------------------------------------
+
+def _status() -> dict:
+    return {"type": "status", **backend.status_fragment()}
+
+
+@app.get("/api/status")
+async def get_status():
+    return _status()
+
+
+@app.post("/api/camera/select")
+async def select_camera(body: SelectBody):
+    try:
+        await backend.select(body.device)
+    except BackendError as exc:
+        _raise_http(exc)
+    await hub.broadcast(_status())
+    return _status()
+
+
+@app.post("/api/camera/connect")
+async def connect_camera():
+    try:
+        await backend.connect()
+    except BackendError as exc:
+        _raise_http(exc)
+    await hub.broadcast(_status())
+    return _status()
+
+
+@app.post("/api/camera/disconnect")
+async def disconnect_camera():
+    try:
+        await backend.disconnect()
+    except BackendError as exc:
+        _raise_http(exc)
+    await hub.broadcast(_status())
+    return _status()
+
+
+@app.get("/api/camera/options")
+async def camera_options():
+    return backend.options()
+
+
+@app.post("/api/camera/options")
+async def set_camera_option(body: OptionBody):
+    try:
+        await backend.set_option(body.property, body.element)
+    except BackendError as exc:
+        _raise_http(exc)
+    return backend.options()
+
+
+@app.post("/api/sequence/start")
+async def start_sequence(body: SequenceBody):
+    try:
+        await backend.start_sequence(body.exposure, body.count, body.interval)
+    except BackendError as exc:
+        _raise_http(exc)
+    return backend.status_fragment()["sequence"]
+
+
+@app.post("/api/sequence/stop")
+async def stop_sequence():
+    try:
+        await backend.stop_sequence()
+    except BackendError as exc:
+        _raise_http(exc)
+    return backend.status_fragment()["sequence"]
+
+
+@app.get("/api/images")
+async def list_images():
+    return await asyncio.to_thread(store.list_images)
+
+
+@app.get("/api/images/file")
+async def get_image(id: str, kind: str = "preview"):
+    if kind not in ("raw", "preview", "thumb"):
+        raise HTTPException(400, "kind doit être raw|preview|thumb")
+    try:
+        path = store.resolve(id, kind)
+    except FileNotFoundError:
+        raise HTTPException(404, "image introuvable")
+    except PermissionError:
+        raise HTTPException(403, "chemin invalide")
+    return FileResponse(path)
+
+
+@app.post("/api/system/poweroff")
+async def system_poweroff():
+    """Arrêt propre du Pi — indispensable avant de couper l'alim (corruption SD)."""
+    if backend.sequence_running():
+        raise HTTPException(409, "séquence en cours — l'arrêter d'abord")
+    log.warning("extinction du Pi demandée depuis l'UI")
+    asyncio.get_event_loop().call_later(
+        1.0, lambda: asyncio.ensure_future(
+            asyncio.create_subprocess_exec("sudo", "-n", "poweroff")
+        )
+    )
+    return {"ok": True, "message": "Extinction dans 1 s — attendre que la LED verte s'éteigne"}
+
+
+@app.post("/api/system/reboot")
+async def system_reboot():
+    if backend.sequence_running():
+        raise HTTPException(409, "séquence en cours — l'arrêter d'abord")
+    log.warning("redémarrage du Pi demandé depuis l'UI")
+    asyncio.get_event_loop().call_later(
+        1.0, lambda: asyncio.ensure_future(
+            asyncio.create_subprocess_exec("sudo", "-n", "reboot")
+        )
+    )
+    return {"ok": True, "message": "Redémarrage dans 1 s"}
+
+
+@app.websocket("/api/ws")
+async def websocket_endpoint(ws: WebSocket):
+    await ws.accept()
+    hub.sockets.add(ws)
+    try:
+        await ws.send_text(json.dumps(_status()))
+        while True:
+            # On n'attend rien du client ; ce read détecte la déconnexion.
+            await ws.receive_text()
+    except WebSocketDisconnect:
+        pass
+    finally:
+        hub.sockets.discard(ws)
+
+
+# ---- PWA (fichiers statiques) — monté en dernier pour ne pas masquer /api ------
+
+if WEBAPP_DIST.exists():
+    app.mount("/", StaticFiles(directory=WEBAPP_DIST, html=True), name="webapp")

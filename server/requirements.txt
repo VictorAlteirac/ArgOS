@@ -1,0 +1,4 @@
+# numpy et Pillow viennent du système (venv créé avec --system-site-packages)
+fastapi
+uvicorn[standard]
+httpx

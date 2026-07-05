@@ -1,0 +1,15 @@
+[Unit]
+Description=AirBerry — API + PWA astrophoto
+After=network.target indiwebmanager.service
+Wants=indiwebmanager.service
+
+[Service]
+User=astro
+WorkingDirectory=/home/astro/airberry/server
+Environment=AIRBERRY_DATA=/home/astro/airberry-data
+ExecStart=/home/astro/airberry/venv/bin/uvicorn airberry.main:app --host 0.0.0.0 --port 8080
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

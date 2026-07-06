@@ -60,23 +60,50 @@ export default function StelSky({ visible }) {
             window.__stel = stel;
             try {
               const core = stel.core;
+              // Vrais chemins du CDN (extraits du bundle stellarium-web.org),
+              // servis en local via le proxy /skydata du Pi.
               const b = "/skydata/";
-              core.stars.addDataSource({ url: b + "stars" });
-              core.skycultures.addDataSource({ url: b + "skycultures/western", key: "western" });
-              core.dsos.addDataSource({ url: b + "dso" });
-              core.landscapes.addDataSource({ url: b + "landscapes/guereins", key: "guereins" });
-              core.milkyway.addDataSource({ url: b + "surveys/milkyway" });
-              core.minor_planets.addDataSource({ url: b + "mpcorb.dat", key: "mpc_asteroids" });
-              core.planets.addDataSource({ url: b + "surveys/sso/moon", key: "moon" });
-              core.planets.addDataSource({ url: b + "surveys/sso/sun", key: "sun" });
-              core.planets.addDataSource({ url: b + "surveys/sso/moon", key: "default" });
-              core.comets.addDataSource({ url: b + "CometEls.txt", key: "mpc_comets" });
-              core.satellites.addDataSource({ url: b + "tle_satellite.jsonl.gz", key: "jsonl/sat" });
+              const PBASE = b + "swe-data-packs/base/2020-09-01/base_2020-09-01_1aa210df/";
+              const PMIN = b + "swe-data-packs/minimal/2020-09-01/minimal_2020-09-01_186e7ee2/";
+              const PEXT = b + "swe-data-packs/extended/2020-03-11/extended_2020-03-11_26aa5ab8/";
+              core.stars.addDataSource({ url: PMIN + "stars", key: "minimal" });
+              core.stars.addDataSource({ url: PBASE + "stars", key: "base" });
+              core.stars.addDataSource({ url: PEXT + "stars", key: "extended" });
+              core.stars.addDataSource({ url: b + "surveys/gaia/v1", key: "gaia" });
+              core.skycultures.addDataSource({ url: b + "skycultures/v3/western", key: "western" });
+              core.dsos.addDataSource({ url: PBASE + "dso" });
+              core.dsos.addDataSource({ url: PEXT + "dso" });
+              core.landscapes.addDataSource({ url: b + "landscapes/v1/guereins", key: "guereins" });
+              core.milkyway.addDataSource({ url: b + "surveys/milkyway/v1" });
+              core.dss.addDataSource({ url: b + "surveys/dss/v1" }); // images ciel profond
+              core.minor_planets.addDataSource({ url: b + "mpc/v1/mpcorb.dat", key: "mpc_asteroids" });
+              core.comets.addDataSource({ url: b + "mpc/v1/CometEls.txt?v=2019-12-17", key: "mpc_comets" });
+              core.satellites.addDataSource({ url: b + "skysources/v1/tle_satellite.jsonl.gz?v=2019-09-16", key: "jsonl/sat" });
+              ["sun", "mercury", "venus", "moon", "mars", "jupiter", "saturn", "uranus", "neptune"].forEach(
+                (pl) => core.planets.addDataSource({ url: b + "surveys/sso/" + pl + "/v1", key: pl })
+              );
+              core.planets.addDataSource({ url: b + "surveys/sso/moon/v1", key: "default" });
 
               const [lat, lon] = loadLoc();
               core.observer.latitude = (lat * Math.PI) / 180;
               core.observer.longitude = (lon * Math.PI) / 180;
               core.observer.elevation = 100;
+
+              // Démarre sur la nuit (ce soir ~23h locale) pour voir le ciel profond.
+              // utc = temps de simulation en MJD (jours). MJD = epoch_unix_jours + 40587.
+              const night = new Date();
+              night.setHours(23, 0, 0, 0);
+              core.observer.utc = night.getTime() / 86400000 + 40587;
+
+              // Vue par défaut : large et orientée vers le ciel (pas l'horizon).
+              setTimeout(() => {
+                try {
+                  core.fov = (80 * Math.PI) / 180;
+                  stel.lookAt([0, -0.3, 0.8], 1.0);
+                } catch (e) {
+                  /* moteur pas encore prêt pour la vue */
+                }
+              }, 700);
             } catch (e) {
               console.error("StelSky onReady:", e);
             }

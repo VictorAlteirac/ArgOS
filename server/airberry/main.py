@@ -225,7 +225,9 @@ async def system_reboot():
 # Même origine que l'app → pas de CORS pour le moteur WASM. Cache disque sur le
 # Pi = base de l'hors-ligne : chaque tuile consultée reste dispo sans internet.
 
-SKYDATA_UPSTREAM = "https://stellarium-web.org"
+# CDN DigitalOcean = vraie source des données Stellarium (stellarium-web.org/skydata
+# renvoie le SPA, pas les données). Le proxy fetch server-side → pas de CORS.
+SKYDATA_UPSTREAM = "https://stellarium.sfo2.cdn.digitaloceanspaces.com"
 SKYDATA_CACHE = (
     Path(os.environ.get("AIRBERRY_DATA", "~/airberry-data")).expanduser()
     / "skydata-cache"
@@ -248,7 +250,7 @@ async def skydata_proxy(path: str, request: Request):
         _skydata_client = httpx.AsyncClient(
             base_url=SKYDATA_UPSTREAM, timeout=30, follow_redirects=True
         )
-    url = f"/skydata/{path}" + (f"?{request.url.query}" if request.url.query else "")
+    url = f"/{path}" + (f"?{request.url.query}" if request.url.query else "")
     try:
         r = await _skydata_client.get(url)
     except Exception:

@@ -583,6 +583,11 @@ html[data-theme="night"] .btn.primary {
   border-radius: 0;
 }
 
+.stel-canvas {
+  display: block;
+  touch-action: none;
+}
+
 /* retire le contrôle "stack"/calques en haut à gauche */
 #aladin-atlas .aladin-stack-control,
 #aladin-atlas .aladin-widgets-toolbar {

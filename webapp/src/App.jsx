@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api, imageUrl } from "./api";
 import { useAirberry } from "./useAirberry";
-import SkyAtlas from "./SkyAtlas";
+import StelSky from "./StelSky";
 
 /* ---- hooks "app native" ------------------------------------------- */
 
@@ -418,10 +418,10 @@ export default function App() {
         </div>
       )}
 
-      {/* Ciel : overlay plein écran, toujours monté (Aladin init une seule fois) */}
+      {/* Ciel : planétarium Stellarium plein écran, monté une seule fois */}
       <div className="overlay overlay-atlas" style={{ display: panel === "ciel" ? "block" : "none" }}>
         <button className="btn ghost overlay-close" onClick={() => setPanel(null)}>✕ Fermer</button>
-        <SkyAtlas visible={panel === "ciel"} />
+        <StelSky visible={panel === "ciel"} />
       </div>
 
       {panel === "galerie" && (

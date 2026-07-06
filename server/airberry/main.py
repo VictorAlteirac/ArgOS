@@ -13,8 +13,9 @@ import logging
 import os
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse
+import httpx
+from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -218,6 +219,53 @@ async def system_reboot():
         )
     )
     return {"ok": True, "message": "Redémarrage dans 1 s"}
+
+
+# ---- Proxy des données Stellarium (skydata) --------------------------------
+# Même origine que l'app → pas de CORS pour le moteur WASM. Cache disque sur le
+# Pi = base de l'hors-ligne : chaque tuile consultée reste dispo sans internet.
+
+SKYDATA_UPSTREAM = "https://stellarium-web.org"
+SKYDATA_CACHE = (
+    Path(os.environ.get("AIRBERRY_DATA", "~/airberry-data")).expanduser()
+    / "skydata-cache"
+)
+_skydata_client: httpx.AsyncClient | None = None
+
+
+@app.get("/skydata/{path:path}")
+async def skydata_proxy(path: str, request: Request):
+    global _skydata_client
+    cache_root = SKYDATA_CACHE.resolve()
+    cache_file = (SKYDATA_CACHE / path).resolve()
+    if not str(cache_file).startswith(str(cache_root)):
+        raise HTTPException(400, "chemin invalide")
+
+    if not request.url.query and cache_file.is_file():
+        return FileResponse(cache_file)
+
+    if _skydata_client is None:
+        _skydata_client = httpx.AsyncClient(
+            base_url=SKYDATA_UPSTREAM, timeout=30, follow_redirects=True
+        )
+    url = f"/skydata/{path}" + (f"?{request.url.query}" if request.url.query else "")
+    try:
+        r = await _skydata_client.get(url)
+    except Exception:
+        raise HTTPException(502, "skydata upstream indisponible")
+
+    if r.status_code == 200 and not request.url.query:
+        try:
+            cache_file.parent.mkdir(parents=True, exist_ok=True)
+            cache_file.write_bytes(r.content)
+        except Exception:
+            log.debug("cache skydata échoué pour %s", path)
+
+    return Response(
+        content=r.content,
+        status_code=r.status_code,
+        media_type=r.headers.get("content-type", "application/octet-stream"),
+    )
 
 
 @app.websocket("/api/ws")

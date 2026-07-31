@@ -51,30 +51,39 @@ On pilote **au-dessus** des drivers INDI, jamais l'inverse. Backend enfichable
 - **Frontend** : React 19 + Vite, PWA (offline, mode nuit, wake lock).
 - **Carte du ciel** : Stellarium Web Engine (WASM) servi et mis en cache par le Pi.
 
-## Démarrer
+## Installation (Raspberry Pi)
 
-**Backend (sur le Pi, avec INDI installé)**
+Sur un **Raspberry Pi OS Lite 64 bits** :
+
 ```bash
-cd server
-python3 -m venv venv --system-site-packages && . venv/bin/activate
-pip install -r requirements.txt
-uvicorn airberry.main:app --host 0.0.0.0 --port 8080
+git clone https://github.com/VictorAlteirac/ArgOS.git
+cd ArgOS
+bash install.sh
 ```
 
-**Frontend (dev)**
+Le script installe les dépendances (INDI + INDI Web Manager, Node, Python), build la PWA
+et crée un service systemd. L'app est ensuite servie sur **`http://<pi>:8080`** (et
+démarre au boot). Logs : `journalctl -u airberry -f`.
+
+Ensuite, dans **INDI Web Manager** (`http://<pi>:8624`), démarre un profil de drivers
+avec ton matériel (caméra / monture / roue à filtres), puis connecte-le depuis ArgOS.
+
+> INDI n'est pas dans tous les dépôts apt selon l'OS. Si son installation échoue, suis le
+> [guide officiel INDI](https://indilib.org/get-indi.html) puis relance `bash install.sh`.
+
+## Développement
+
+**Frontend en hot-reload** (proxie les requêtes API vers le Pi, voir `webapp/vite.config.js`) :
 ```bash
-cd webapp
-npm install
-npm run dev        # proxie vers le Pi (voir vite.config.js)
+cd webapp && npm install && npm run dev
 ```
 
-**Déploiement sur le Pi**
+**Déployer une mise à jour vers le Pi** (build + push + restart du service) :
 ```bash
 AIRBERRY_PI=astro@raspberrypi.local bash deploy.sh
 ```
 
-L'app est alors servie par le Pi sur `http://<pi>:8080` (ou via son point d'accès WiFi
-sur le terrain). Voir [`CLAUDE.md`](CLAUDE.md) pour les décisions d'architecture et la roadmap.
+Voir [`CLAUDE.md`](CLAUDE.md) pour les décisions d'architecture et la roadmap.
 
 ## État
 

@@ -1,0 +1,16 @@
+# Normalise les fins de ligne : LF dans le dépôt (le projet tourne sur Linux/Pi).
+* text=auto eol=lf
+
+# Les scripts shell DOIVENT rester en LF (CRLF casse bash sur Linux).
+*.sh text eol=lf
+
+# Binaires : jamais de conversion de fins de ligne.
+*.png binary
+*.jpg binary
+*.ico binary
+*.svg text
+*.woff binary
+*.woff2 binary
+*.wasm binary
+*.gz binary
+*.tgz binary

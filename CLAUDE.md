@@ -149,9 +149,9 @@ directement au réseau du Pi. C'est ce modèle que la PWA utilisera, pas le câb
 ## 7. État actuel (2026-07-02)
 
 - Pi validé (alim OK ; prévoir dissipateur+ventilo, throttle thermique à 83 °C),
-  accessible en SSH par clé : `astro@192.168.1.84`, sudo NOPASSWD configuré.
+  accessible en SSH par clé : `astro@raspberrypi.local`, sudo NOPASSWD configuré.
 - INDI 1.9.9 + drivers + INDI Web Manager (port 8624, service systemd) installés.
-- **AirBerry v0.1 déployé et fonctionnel** : `http://192.168.1.84:8080`
+- **AirBerry v0.1 déployé et fonctionnel** : `http://raspberrypi.local:8080`
   - L3 : FastAPI + WebSocket (`server/`), service systemd `airberry`.
   - L4 : PWA React (`webapp/`), servie par le Pi (connexion caméra, séquence
     exposition/nombre/intervalle, progression temps réel, galerie + viewer).

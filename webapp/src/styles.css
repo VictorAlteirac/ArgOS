@@ -4,46 +4,53 @@
    préserver la vision nocturne (data-theme="night" sur <html>).
    ============================================================ */
 
+/* ArgOS — thème jour : instrument orange sur noir. */
 :root {
-  --bg: #06080d;
-  --bg-elev: #0e131c;
-  --bg-elev-2: #151c28;
-  --border: #1f2836;
-  --border-soft: #161d29;
-  --text: #e7edf6;
-  --text-dim: #8a97a9;
-  --text-faint: #566274;
-  --accent: #ff5a45;
-  --accent-2: #ff8064;
-  --accent-ink: #1a0603;
-  --ok: #35c07a;
-  --warn: #ffb020;
-  --danger: #e2483a;
-  --ring-track: #1a2331;
-  --shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.7);
+  --bg: #050505;
+  --bg-elev: #100e0c;
+  --bg-elev-2: #191510;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-soft: rgba(255, 255, 255, 0.05);
+  --text: #f2ede6;
+  --text-dim: #9a938a;
+  --text-faint: #6b645c;
+  --accent: #ff8a1e;
+  --accent-2: #ffa650;
+  --accent-ink: #1a0d02;
+  --accent-bg: rgba(255, 138, 30, 0.12);
+  --accent-dim: rgba(255, 138, 30, 0.55);
+  --ok: #57d96c;
+  --warn: #ffc24b;
+  --danger: #ff4b3a;
+  --ring-track: rgba(255, 138, 30, 0.18);
+  --shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.75);
   --shadow-soft: 0 4px 16px -8px rgba(0, 0, 0, 0.6);
-  --radius: 18px;
-  --radius-sm: 12px;
+  --radius: 6px;
+  --radius-sm: 4px;
   --tapbar-h: 62px;
+  --disp: "Chakra Petch", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;
 }
 
-/* Thème nuit : rouge monochrome sur noir, aucune lumière bleue/blanche. */
+/* Mode nuit : TOUT passe en rouge (vision nocturne). */
 html[data-theme="night"] {
-  --bg: #000000;
-  --bg-elev: #0c0202;
-  --bg-elev-2: #170303;
-  --border: #3a0c0c;
-  --border-soft: #260707;
-  --text: #ff5b5b;
-  --text-dim: #b83a3a;
-  --text-faint: #712323;
-  --accent: #ff2d2d;
+  --bg: #050505;
+  --bg-elev: #0b0303;
+  --bg-elev-2: #150606;
+  --border: rgba(255, 46, 46, 0.16);
+  --border-soft: rgba(255, 46, 46, 0.09);
+  --text: #ff6b5a;
+  --text-dim: #8f2b22;
+  --text-faint: #5e211b;
+  --accent: #ff2e2e;
   --accent-2: #ff5555;
   --accent-ink: #1a0000;
-  --ok: #ff5b5b;
-  --warn: #ff7a4d;
-  --danger: #ff3b30;
-  --ring-track: #2a0808;
+  --accent-bg: rgba(255, 46, 46, 0.12);
+  --accent-dim: rgba(255, 46, 46, 0.55);
+  --ok: #ff6b5a;
+  --warn: #ff4b3a;
+  --danger: #ff2e2e;
+  --ring-track: rgba(255, 46, 46, 0.2);
   --shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.9);
   --shadow-soft: 0 4px 16px -8px rgba(0, 0, 0, 0.8);
 }
@@ -62,10 +69,21 @@ body {
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui,
-    sans-serif;
+  font-family: var(--disp);
   overscroll-behavior: none;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Valeurs techniques en mono (esprit instrument). */
+.dock-exp,
+.dock-info,
+.hud-stats,
+.pill,
+.dots-mini,
+.rail-btn,
+.tab,
+.field {
+  font-family: var(--mono);
 }
 
 /* léger halo cosmique en haut, discret */
@@ -121,7 +139,7 @@ body::before {
 }
 
 html[data-theme="night"] .stage {
-  filter: brightness(0.26) sepia(1) saturate(6) hue-rotate(-34deg);
+  filter: grayscale(1) brightness(0.4) sepia(1) hue-rotate(-45deg) saturate(3.2);
 }
 
 /* Vision nocturne : neutralise toute lumière colorée/bleue (émojis, logo) → rouge. */
@@ -588,6 +606,29 @@ html[data-theme="night"] .btn.primary {
   touch-action: none;
 }
 
+/* Cadre du champ caméra (FOV) superposé au ciel, centré */
+.stel-fov {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid var(--accent);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  z-index: 3;
+}
+.stel-fov-label {
+  position: absolute;
+  top: -19px;
+  left: 0;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+  text-shadow: 0 0 5px #000, 0 0 5px #000;
+}
+
 .stel-gear {
   position: fixed;
   top: calc(env(safe-area-inset-top) + 10px);
@@ -622,6 +663,44 @@ html[data-theme="night"] .btn.primary {
   letter-spacing: 0;
   font-weight: 500;
   cursor: pointer;
+}
+
+/* ---- Section Temps du panneau ciel ---- */
+.stel-time {
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.stel-time-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.stel-time-now {
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--accent);
+  letter-spacing: 0.01em;
+}
+.stel-now {
+  flex: none;
+  width: auto;
+  padding: 7px 13px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+  transition: transform 0.12s ease;
+}
+.stel-now:active {
+  transform: scale(0.95);
 }
 
 /* Cases à cocher et curseur : annuler le style global des inputs */
@@ -892,47 +971,62 @@ html[data-theme="night"] .install button {
   gap: 12px;
 }
 
+/* L'œil d'Argos — déclencheur en iris/diaphragme. */
 .capture-btn {
-  width: 66px;
-  height: 66px;
+  width: 58px;
+  height: 58px;
   border-radius: 50%;
-  border: 4px solid rgba(255, 255, 255, 0.9);
-  background: rgba(0, 0, 0, 0.25);
+  border: 2px solid var(--accent);
+  background: radial-gradient(circle at 50% 42%, var(--accent-bg), rgba(0, 0, 0, 0.6) 70%);
+  box-shadow: 0 0 20px var(--accent-bg), inset 0 0 14px rgba(0, 0, 0, 0.7);
   display: grid;
   place-items: center;
   padding: 0;
+  position: relative;
   transition: transform 0.15s;
 }
-html[data-theme="night"] .capture-btn {
-  border-color: color-mix(in srgb, var(--accent) 85%, #fff);
+.capture-btn::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 1px solid var(--accent-dim);
 }
 .capture-btn:active {
-  transform: scale(0.94);
+  transform: scale(0.95);
 }
 .capture-btn .core {
-  width: 48px;
-  height: 48px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: var(--accent);
+  box-shadow: 0 0 12px var(--accent-dim);
+  position: relative;
+  z-index: 1;
   transition: all 0.2s;
 }
 .capture-btn.running .core {
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
-  background: var(--danger);
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  animation: iris-pulse 1.6s ease-in-out infinite;
+}
+@keyframes iris-pulse {
+  50% {
+    opacity: 0.5;
+  }
 }
 .capture-btn:disabled {
   opacity: 0.4;
 }
 
 .capture-ring {
-  width: 78px;
-  height: 78px;
+  width: 70px;
+  height: 70px;
   border-radius: 50%;
   background: conic-gradient(
     var(--accent) calc(var(--p) * 1deg),
-    rgba(255, 255, 255, 0.16) 0
+    var(--ring-track) 0
   );
   display: grid;
   place-items: center;
@@ -1021,6 +1115,1026 @@ html[data-theme="night"] .capture-btn {
 .hud-stats b {
   color: var(--text);
   font-weight: 700;
+}
+
+/* ============================================================
+   ArgOS — HUD instrument complet (barre matériel + coords +
+   réticule + rails modules/session + télémétrie + œil d'Argos).
+   ============================================================ */
+
+/* --- Barre haute : marque / puces matériel / contrôles --- */
+.topbar .brand {
+  margin-right: 0;
+}
+.topbar-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.topbar .icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  font-size: 1rem;
+}
+
+.hw-chips {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  overflow: hidden;
+  padding: 0 6px;
+}
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-elev) 58%, transparent);
+  border: 1px solid var(--border-soft);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  white-space: nowrap;
+}
+.chip.off {
+  opacity: 0.48;
+}
+.chip-label {
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 0.6rem;
+  font-weight: 600;
+}
+.chip-val {
+  color: var(--text);
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: 0.72rem;
+}
+
+.led {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--text-faint);
+}
+.led.ok {
+  background: var(--ok);
+  box-shadow: 0 0 6px var(--ok);
+}
+.led.warn {
+  background: var(--warn);
+  box-shadow: 0 0 6px var(--warn);
+}
+.led.ko {
+  background: var(--danger);
+  box-shadow: 0 0 6px var(--danger);
+}
+
+/* --- Barre coordonnées (haut-centre) --- */
+.coordbar {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 52px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 5px 15px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-elev) 52%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-soft);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+.coordbar b {
+  color: var(--text);
+  font-weight: 600;
+  margin-left: 5px;
+}
+.cb-target b {
+  color: var(--accent);
+}
+
+/* --- Réticule central sur la live view --- */
+.reticle {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 58px;
+  height: 58px;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.35;
+  /* petit point central net */
+  background: radial-gradient(circle, var(--accent) 0 1.5px, transparent 2px);
+}
+.reticle::before,
+.reticle::after {
+  content: "";
+  position: absolute;
+}
+.reticle::before {
+  left: 50%;
+  top: 0;
+  width: 1px;
+  height: 100%;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    var(--accent-dim) 0 28%,
+    transparent 28% 72%,
+    var(--accent-dim) 72% 100%
+  );
+}
+.reticle::after {
+  top: 50%;
+  left: 0;
+  height: 1px;
+  width: 100%;
+  transform: translateY(-50%);
+  background: linear-gradient(
+    90deg,
+    var(--accent-dim) 0 28%,
+    transparent 28% 72%,
+    var(--accent-dim) 72% 100%
+  );
+}
+
+/* --- Rails verticaux : ANCRÉS entre la barre du haut et le bas (paysage
+   téléphone = hauteur CSS ~390px → ne jamais recouvrir la topbar/le dock). --- */
+.rail {
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+  padding: 6px 5px;
+  gap: 4px;
+  /* pavé compact = hauteur du contenu, centré (pas étiré en portrait) */
+  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 116px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none; /* Firefox */
+}
+.rail::-webkit-scrollbar {
+  display: none; /* WebKit : pas de barre visible */
+}
+/* poignée de déplacement du rail (haut) */
+.rail-grip {
+  flex: none;
+  width: 100%;
+  background: none;
+  border: none;
+  color: var(--text-faint);
+  font-size: 0.95rem;
+  line-height: 0.8;
+  padding: 1px 0 5px;
+  cursor: move;
+  touch-action: none;
+  letter-spacing: 2px;
+}
+.rail-grip:active {
+  color: var(--accent);
+}
+.rail.floating {
+  border-color: color-mix(in srgb, var(--accent) 34%, transparent);
+}
+
+/* --- Panneau monture : D-pad --- */
+.mount-coords {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  color: var(--text-dim);
+  margin-bottom: 12px;
+}
+.mount-coords b {
+  color: var(--text);
+  font-weight: 700;
+  margin-left: 4px;
+}
+.dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+  max-width: 208px;
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+.dp-n { grid-area: 1 / 2; }
+.dp-w { grid-area: 2 / 1; }
+.dp-c { grid-area: 2 / 2; }
+.dp-e { grid-area: 2 / 3; }
+.dp-s { grid-area: 3 / 2; }
+.dpad-btn {
+  width: 100%;
+  border: 1px solid var(--border);
+  background: var(--bg-elev-2);
+  color: var(--text);
+  border-radius: 12px;
+  font-size: 1.35rem;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background 0.1s, border-color 0.1s, transform 0.1s;
+}
+.dpad-btn:active {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: scale(0.95);
+}
+.dp-c {
+  color: var(--danger);
+  font-size: 1.05rem;
+}
+
+/* --- Panneau connexions (hub matériel) --- */
+.conn-list {
+  display: flex;
+  flex-direction: column;
+}
+.conn-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.conn-row:last-child {
+  border-bottom: none;
+}
+.conn-row.off-row {
+  opacity: 0.5;
+}
+.conn-ico {
+  font-size: 1.2rem;
+  flex: none;
+  width: 24px;
+  text-align: center;
+}
+.conn-info {
+  flex: 1;
+  min-width: 0;
+}
+.conn-name {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.conn-sub {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  color: var(--text-dim);
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.conn-select {
+  margin-top: 5px;
+  padding: 7px 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.conn-act {
+  flex: none;
+  padding: 9px 13px;
+  font-size: 0.8rem;
+}
+.conn-tag {
+  flex: none;
+  font-size: 0.64rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-faint);
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  padding: 4px 9px;
+}
+
+/* --- Panneau filtres (roue EFW) --- */
+.filter-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.filter-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev-2);
+  color: var(--text);
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: left;
+  transition: background 0.12s, border-color 0.12s;
+}
+.filter-btn.active {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.filter-btn:active {
+  transform: scale(0.98);
+}
+.filter-btn:disabled {
+  opacity: 0.5;
+}
+.filter-slot {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  width: 16px;
+  flex: none;
+}
+.filter-btn.active .filter-slot {
+  color: var(--accent);
+}
+.filter-name {
+  flex: 1;
+}
+.filter-cur {
+  color: var(--accent);
+  font-size: 0.7rem;
+}
+
+/* --- Monture : D-pad désactivé + avertissement parking --- */
+.dpad-btn:disabled {
+  opacity: 0.36;
+}
+.mount-warn {
+  padding: 8px 11px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--warn) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
+  color: var(--text);
+  font-size: 0.82rem;
+}
+.mount-warn b {
+  color: var(--warn);
+}
+
+/* --- Réglages avancés --- */
+.settings-panel {
+  display: flex;
+  flex-direction: column;
+}
+.set-h {
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-faint);
+  font-weight: 700;
+  margin: 16px 0 8px;
+}
+.set-h:first-child {
+  margin-top: 0;
+}
+.settings-panel .btn {
+  margin-bottom: 6px;
+}
+.set-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 2px;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  border-bottom: 1px solid var(--border-soft);
+}
+.set-info b {
+  color: var(--text);
+  font-family: var(--mono);
+  font-weight: 600;
+}
+.set-info b.warn {
+  color: var(--warn);
+}
+.set-info b.bad {
+  color: var(--danger);
+}
+
+/* icône topbar active (panneau ouvert) */
+.icon-btn.on {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: var(--accent-bg);
+}
+
+/* --- Barre GoTo (vue Ciel) --- */
+.goto-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 16px);
+  transform: translateX(-50%);
+  z-index: 17;
+  width: min(430px, calc(100vw - 32px));
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg-elev) 80%, transparent);
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+  box-shadow: var(--shadow);
+}
+.goto-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.goto-info {
+  flex: 1;
+  min-width: 0;
+}
+.goto-name {
+  display: block;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.goto-coords {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  color: var(--text-dim);
+}
+.goto-btn {
+  flex: none;
+  padding: 12px 24px;
+}
+.goto-note {
+  margin-top: 8px;
+  font-size: 0.74rem;
+  color: var(--warn);
+}
+.goto-center {
+  width: 100%;
+}
+.goto-row + .goto-center {
+  margin-top: 10px;
+}
+
+/* --- Page Séquenceur (plein écran) --- */
+.seq-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+}
+.seq-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.seq-head h2 {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+.seq-info {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.seq-info > div {
+  background: var(--bg-elev);
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.seq-info span {
+  font-size: 0.58rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-faint);
+}
+.seq-info b {
+  font-family: var(--mono);
+  font-size: 1rem;
+  color: var(--text);
+}
+.seq-info b.warn {
+  color: var(--warn);
+}
+.seq-warn {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--warn) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
+  color: var(--text);
+  font-size: 0.82rem;
+}
+.seq-targets {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-right: 2px;
+}
+.seq-target {
+  background: color-mix(in srgb, var(--bg-elev) 70%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+}
+.seq-target-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.seq-name {
+  flex: 1;
+  font-weight: 700;
+  font-size: 1rem;
+}
+.seq-del {
+  flex: none;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  color: var(--text-dim);
+  font-size: 0.9rem;
+}
+.seq-goto {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 9px 0;
+  font-size: 0.8rem;
+}
+.seq-goto-on b {
+  color: var(--accent);
+}
+.seq-linkbtn {
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 2px 4px;
+  text-decoration: underline;
+}
+.seq-batches {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+.seq-batch {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 0.8fr auto;
+  gap: 8px;
+  align-items: center;
+}
+.seq-batch-head span {
+  font-size: 0.58rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-faint);
+}
+.seq-batch input,
+.seq-batch select {
+  padding: 9px 10px;
+  font-size: 0.95rem;
+}
+.seq-batch .seq-del {
+  padding: 8px 10px;
+}
+.seq-add {
+  align-self: flex-start;
+  background: none;
+  border: 1px dashed var(--border);
+  color: var(--accent);
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-top: 2px;
+}
+.seq-add-target {
+  border-style: dashed;
+  margin-top: 2px;
+}
+.seq-options {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.stel-toggle.disabled {
+  opacity: 0.5;
+}
+.stel-toggle i {
+  font-style: normal;
+  color: var(--text-faint);
+  font-size: 0.85em;
+}
+.seq-footer {
+  flex: none;
+}
+.seq-running {
+  text-align: center;
+  font-size: 0.9rem;
+  padding: 12px;
+  background: var(--bg-elev);
+  border-radius: 10px;
+}
+.seq-running b {
+  color: var(--accent);
+}
+.rail.right {
+  right: 8px;
+}
+/* boutons compacts : 5 doivent tenir dans ~360px de haut (paysage tel) */
+.rail-btn {
+  padding: 4px 0;
+  gap: 1px;
+  font-size: 0.54rem;
+}
+.rail-btn .i {
+  font-size: 1.12rem;
+}
+.rail-btn.locked {
+  opacity: 0.36;
+  cursor: not-allowed;
+  position: relative;
+}
+.rail-btn.locked:active {
+  transform: none;
+}
+.rail-btn .lock {
+  position: absolute;
+  top: 5px;
+  right: 8px;
+  font-size: 0.55rem;
+}
+
+/* --- Œil d'Argos : recentré en bas-centre --- */
+.dock {
+  left: 50%;
+  right: auto;
+  top: auto;
+  bottom: calc(env(safe-area-inset-bottom) + 10px);
+  transform: translateX(-50%);
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Réglage de la pose unitaire, sous l'œil */
+.dock-expo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-elev) 62%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--border-soft);
+}
+.expo-step {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg-elev-2);
+  color: var(--accent);
+  font-size: 1.3rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+.expo-step:active {
+  transform: scale(0.9);
+}
+.expo-val {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--text);
+  min-width: 46px;
+  text-align: center;
+}
+.dock-sub {
+  display: block;
+  font-size: 0.64rem;
+  color: var(--text-dim);
+  margin-top: 1px;
+}
+
+/* --- Télémétrie (bas-gauche) --- */
+.telemetry {
+  position: fixed;
+  left: 76px;
+  bottom: calc(env(safe-area-inset-bottom) + 12px);
+  z-index: 8;
+  display: flex;
+  gap: 16px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg-elev) 48%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--border-soft);
+}
+.tele {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tele-val {
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1;
+}
+.tele-val i {
+  font-style: normal;
+  font-size: 0.6rem;
+  color: var(--text-dim);
+  margin-left: 2px;
+}
+.tele-label {
+  font-size: 0.56rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-faint);
+}
+
+/* --- Réglages capture (bas-droite) --- */
+.capbar {
+  position: fixed;
+  right: 76px;
+  bottom: calc(env(safe-area-inset-bottom) + 12px);
+  z-index: 8;
+  display: flex;
+  gap: 15px;
+  padding: 8px 15px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg-elev) 55%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--border-soft);
+  color: var(--text);
+}
+.capbar:disabled {
+  opacity: 0.45;
+}
+.capbar:active {
+  transform: scale(0.97);
+}
+.cap-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+}
+.cap-val {
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.cap-label {
+  font-size: 0.56rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-faint);
+}
+
+/* --- Message d'erreur séquence (au-dessus de l'œil) --- */
+.hud-error {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 116px);
+  transform: translateX(-50%);
+  z-index: 10;
+  max-width: min(90vw, 440px);
+  text-align: center;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--danger) 90%, #000);
+  color: #fff;
+  font-size: 0.8rem;
+  box-shadow: var(--shadow);
+}
+
+/* --- Flyouts ancrés au bon rail --- */
+.flyout {
+  left: auto;
+  top: calc(env(safe-area-inset-top) + 92px);
+  width: min(320px, calc(100vw - 150px));
+  max-height: calc(100dvh - env(safe-area-inset-top) - 180px);
+  z-index: 11;
+}
+.flyout.left {
+  left: 74px;
+}
+.flyout.right {
+  right: 74px;
+}
+
+/* --- Vue immersive : efface l'interface pour admirer l'image --- */
+.topbar,
+.coordbar,
+.rail,
+.telemetry,
+.capbar,
+.dock,
+.reticle {
+  transition: opacity 0.28s ease;
+}
+.app.immersive .topbar,
+.app.immersive .coordbar,
+.app.immersive .rail,
+.app.immersive .telemetry,
+.app.immersive .capbar,
+.app.immersive .dock,
+.app.immersive .reticle,
+.app.immersive .fwin {
+  opacity: 0;
+  pointer-events: none;
+}
+.immersive-exit {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 10px);
+  right: 12px;
+  z-index: 20;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-elev) 55%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--text-dim);
+  font-size: 1.15rem;
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+.immersive-exit:active {
+  transform: scale(0.92);
+}
+
+/* --- Minuteur / ETA sous l'œil --- */
+.dock-sub {
+  display: block;
+  margin-top: 1px;
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+/* --- États de la télémétrie (temp / alim) --- */
+.tele-val.warn {
+  color: var(--warn);
+}
+.tele-val.ko {
+  color: var(--danger);
+}
+.tele-val.alim {
+  font-weight: 700;
+}
+.tele-val.alim.ok {
+  color: var(--ok);
+}
+
+/* --- Panneau histogramme (remplit sa fenêtre) --- */
+.histo-wrap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.histo-canvas {
+  width: 100%;
+  flex: 1;
+  min-height: 70px;
+  display: block;
+  background: color-mix(in srgb, var(--bg-elev-2) 60%, transparent);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+}
+.histo-stats {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  flex: none;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--text-dim);
+}
+.histo-stats b {
+  color: var(--text);
+  font-weight: 700;
+  margin-left: 4px;
+}
+
+/* --- Fenêtres flottantes (déplaçables + redimensionnables) --- */
+.fwin {
+  position: fixed;
+  z-index: 18; /* au-dessus des vues plein écran (Ciel/Galerie) → pilotage en regardant le ciel */
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  animation: fade 0.14s ease;
+}
+.fwin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 8px 9px 13px;
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background: color-mix(in srgb, var(--bg-elev) 72%, transparent);
+  border-bottom: 1px solid var(--border-soft);
+}
+.fwin-head h2 {
+  margin: 0;
+}
+.fwin-head .flyout-close {
+  font-size: 1.15rem;
+  padding: 2px 6px;
+}
+.fwin-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px;
+}
+.fwin-resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 22px;
+  height: 22px;
+  cursor: nwse-resize;
+  touch-action: none;
+  background: linear-gradient(
+    135deg,
+    transparent 45%,
+    var(--accent-dim) 45% 55%,
+    transparent 55% 70%,
+    var(--accent-dim) 70% 80%,
+    transparent 80%
+  );
+}
+
+/* --- Responsive : seulement en portrait / petit écran (< 640px) on
+   compacte. Le paysage téléphone (~780px) garde le HUD complet. --- */
+@media (max-width: 640px) {
+  .hw-chips .chip-label,
+  .hw-chips .chip-val {
+    display: none;
+  }
+  .chip {
+    padding: 6px 8px;
+  }
+  .coordbar {
+    display: none;
+  }
+  .telemetry {
+    display: none;
+  }
+  .capbar {
+    display: none;
+  }
 }
 
 /* Overlays plein écran (Ciel, Galerie) */

@@ -32,6 +32,29 @@ export const api = {
   stopSequence: () => call("/sequence/stop", { method: "POST" }),
   images: () => call("/images"),
   poweroff: () => call("/system/poweroff", { method: "POST" }),
+  reboot: () => call("/system/reboot", { method: "POST" }),
+  health: () => call("/system/health"),
+  // Monture
+  mountConnect: () => call("/mount/connect", { method: "POST" }),
+  mountDisconnect: () => call("/mount/disconnect", { method: "POST" }),
+  mountMove: (direction, active) =>
+    call("/mount/move", { method: "POST", body: JSON.stringify({ direction, active }) }),
+  mountRate: (rate) =>
+    call("/mount/rate", { method: "POST", body: JSON.stringify({ rate }) }),
+  mountTrack: (value) =>
+    call("/mount/track", { method: "POST", body: JSON.stringify({ value }) }),
+  mountPark: (value) =>
+    call("/mount/park", { method: "POST", body: JSON.stringify({ value }) }),
+  mountAbort: () => call("/mount/abort", { method: "POST" }),
+  mountGoto: (ra, dec) =>
+    call("/mount/goto", { method: "POST", body: JSON.stringify({ ra, dec }) }),
+  mountSync: (ra, dec) =>
+    call("/mount/sync", { method: "POST", body: JSON.stringify({ ra, dec }) }),
+  // Roue à filtres
+  filterConnect: () => call("/filter/connect", { method: "POST" }),
+  filterDisconnect: () => call("/filter/disconnect", { method: "POST" }),
+  filterSet: (slot) =>
+    call("/filter/set", { method: "POST", body: JSON.stringify({ slot }) }),
 };
 
 export const imageUrl = (id, kind) =>

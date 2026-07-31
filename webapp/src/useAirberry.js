@@ -51,9 +51,16 @@ export function useAirberry() {
     }
     open();
 
+    // Filet de sécurité : resynchro l'état toutes les 5 s au cas où un événement
+    // WebSocket serait raté (sinon le dock peut rester bloqué sur "en cours").
+    const poll = setInterval(() => {
+      api.status().then(setStatus).catch(() => {});
+    }, 5000);
+
     return () => {
       closed = true;
       clearTimeout(retry);
+      clearInterval(poll);
       wsRef.current?.close();
     };
   }, [refresh]);

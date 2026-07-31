@@ -75,9 +75,56 @@ class CameraBackend(abc.ABC):
         ...
 
     @abc.abstractmethod
-    async def start_sequence(self, exposure: float, count: int, interval: float) -> None:
-        ...
+    async def start_sequence(self, plan: dict) -> None:
+        """Démarre un PLAN de séquence (cibles → lots filtre/pose/nombre)."""
 
     @abc.abstractmethod
     async def stop_sequence(self) -> None:
         ...
+
+    # ---- Monture (implémentations par défaut : non supportée) -----------
+    # Surchargées par le backend INDI. L'INDIGO n'a pas encore de monture.
+
+    def mount_status(self) -> dict:
+        return {"present": False, "connected": False}
+
+    async def mount_connect(self) -> None:
+        raise HardwareError("monture non supportée par ce backend")
+
+    async def mount_disconnect(self) -> None:
+        raise HardwareError("monture non supportée par ce backend")
+
+    async def mount_move(self, direction: str, active: bool) -> None:
+        raise HardwareError("monture non supportée par ce backend")
+
+    async def mount_goto(self, ra: float, dec: float) -> None:
+        raise HardwareError("monture non supportée par ce backend")
+
+    async def mount_sync(self, ra: float, dec: float) -> None:
+        raise HardwareError("monture non supportée par ce backend")
+
+    async def mount_set_rate(self, rate: str) -> None:
+        raise HardwareError("monture non supportée par ce backend")
+
+    async def mount_set_tracking(self, on: bool) -> None:
+        raise HardwareError("monture non supportée par ce backend")
+
+    async def mount_set_park(self, parked: bool) -> None:
+        raise HardwareError("monture non supportée par ce backend")
+
+    async def mount_abort(self) -> None:
+        raise HardwareError("monture non supportée par ce backend")
+
+    # ---- Roue à filtres (défaut : non supportée) ------------------------
+
+    def filter_status(self) -> dict:
+        return {"present": False, "connected": False}
+
+    async def filter_connect(self) -> None:
+        raise HardwareError("roue à filtres non supportée par ce backend")
+
+    async def filter_disconnect(self) -> None:
+        raise HardwareError("roue à filtres non supportée par ce backend")
+
+    async def filter_set(self, slot: int) -> None:
+        raise HardwareError("roue à filtres non supportée par ce backend")

@@ -279,6 +279,40 @@ class INDIClient:
                 result.append(dev)
         return result
 
+    def telescope_devices(self) -> list[str]:
+        """Montures = bit TELESCOPE (1) dans DRIVER_INFO.DRIVER_INTERFACE."""
+        result = []
+        for dev in self.devices():
+            info = self.get(dev, "DRIVER_INFO")
+            if info is not None:
+                try:
+                    iface = int(float(info.elements.get("DRIVER_INTERFACE", 0)))
+                except (TypeError, ValueError):
+                    iface = 0
+                if iface & 1:
+                    result.append(dev)
+                    continue
+            if (dev, "TELESCOPE_MOTION_NS") in self.properties:
+                result.append(dev)
+        return result
+
+    def filterwheel_devices(self) -> list[str]:
+        """Roues à filtres = bit FILTER (16) dans DRIVER_INFO.DRIVER_INTERFACE."""
+        result = []
+        for dev in self.devices():
+            info = self.get(dev, "DRIVER_INFO")
+            if info is not None:
+                try:
+                    iface = int(float(info.elements.get("DRIVER_INTERFACE", 0)))
+                except (TypeError, ValueError):
+                    iface = 0
+                if iface & 16:
+                    result.append(dev)
+                    continue
+            if (dev, "FILTER_SLOT") in self.properties:
+                result.append(dev)
+        return result
+
     async def _send(self, payload: str):
         if not self._writer:
             raise ConnectionError("pas de connexion INDI active")

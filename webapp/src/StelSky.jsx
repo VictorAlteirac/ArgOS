@@ -8,6 +8,8 @@ import { useEffect, useRef, useState } from "react";
 const LOC_KEY = "airberry-geopos";
 const OPTS_KEY = "airberry-stel-opts";
 
+const fmtFov = (deg) => (deg >= 1 ? `${deg.toFixed(2)}°` : `${(deg * 60).toFixed(1)}′`);
+
 const DEFAULT_OPTS = {
   constellations: true,
   cst_labels: false,
@@ -48,6 +50,49 @@ function loadLoc() {
     /* rien */
   }
   return [46.5, 2.5]; // centre France
+}
+
+// ---- Heure d'observation ------------------------------------------------
+const pad2 = (n) => String(n).padStart(2, "0");
+function tonight() {
+  const d = new Date();
+  d.setHours(23, 0, 0, 0); // ce soir 23h locale
+  return d;
+}
+function isoDate(d) {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+function hhmm(d) {
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+function fmtWhen(d) {
+  return (
+    d.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }) +
+    " · " +
+    hhmm(d)
+  );
+}
+function withMinutes(base, mins) {
+  const d = new Date(base);
+  d.setHours(Math.floor(mins / 60), mins % 60, 0, 0);
+  return d;
+}
+function withDate(base, iso) {
+  const [y, m, day] = iso.split("-").map(Number);
+  const d = new Date(base);
+  d.setFullYear(y, m - 1, day);
+  return d;
+}
+// JS Date → MJD (échelle temps du moteur : core.observer.utc)
+const toMjd = (d) => d.getTime() / 86400000 + 40587;
+
+// Choisit un nom lisible parmi les désignations d'un objet Stellarium.
+function cleanName(desigs) {
+  if (!desigs || !desigs.length) return "Objet";
+  const named = desigs.find((d) => typeof d === "string" && d.startsWith("NAME "));
+  const messier = desigs.find((d) => /^M ?\d/.test(d));
+  const pick = named ? named.slice(5) : messier || desigs[0];
+  return String(pick).replace(/^NAME /, "").trim();
 }
 
 function applyOpts(core, o) {
@@ -96,14 +141,17 @@ function loadEngine() {
   });
 }
 
-export default function StelSky({ visible }) {
+export default function StelSky({ visible, onSelect, optics, sensor, getCenterRef }) {
   const canvasRef = useRef(null);
   const stelRef = useRef(null);
   const started = useRef(false);
+  const frameRef = useRef(null);
+  const frameLabelRef = useRef(null);
   const [ready, setReady] = useState(false);
   const [panel, setPanel] = useState(false);
   const [loc, setLoc] = useState(loadLoc);
   const [opts, setOpts] = useState(() => loadJson(OPTS_KEY, DEFAULT_OPTS));
+  const [when, setWhen] = useState(tonight); // heure d'observation (défaut : ce soir 23h)
 
   useEffect(() => {
     if (!visible || started.current) return;
@@ -151,11 +199,7 @@ export default function StelSky({ visible }) {
 
               applyLoc(core, loc[0], loc[1]);
               applyOpts(core, opts);
-
-              // Démarre sur la nuit (ce soir ~23h locale).
-              const night = new Date();
-              night.setHours(23, 0, 0, 0);
-              core.observer.utc = night.getTime() / 86400000 + 40587;
+              // L'heure est posée par l'effet [ready, when] dès que ready passe true.
 
               setTimeout(() => {
                 try {
@@ -204,9 +248,127 @@ export default function StelSky({ visible }) {
     localStorage.setItem(LOC_KEY, JSON.stringify(loc));
   }, [ready, loc]);
 
+  // Heure d'observation : pilote l'horloge du moteur (non persistée → défaut ce soir).
+  useEffect(() => {
+    if (ready && stelRef.current) {
+      try {
+        stelRef.current.core.observer.utc = toMjd(when);
+      } catch (e) {
+        console.error("applyTime:", e);
+      }
+    }
+  }, [ready, when]);
+
+  // Pont Ciel → HUD : l'astre sélectionné devient la CIBLE (nom + AD/Déc réels).
+  useEffect(() => {
+    if (!ready || !onSelect) return;
+    let lastKey = null;
+    const id = setInterval(() => {
+      try {
+        const core = stelRef.current?.core;
+        const sel = core && core.selection;
+        if (!sel || typeof sel.getInfo !== "function") {
+          if (lastKey !== null) {
+            lastKey = null;
+            onSelect(null);
+          }
+          return;
+        }
+        const desigs = typeof sel.designations === "function" ? sel.designations() : [];
+        const key = (desigs && desigs[0]) || "sel";
+        if (key === lastKey) return;
+        lastKey = key;
+        let ra = null;
+        let dec = null;
+        try {
+          const rd = sel.getInfo("radec"); // vecteur ICRF [x,y,z,w]
+          if (rd && rd.length >= 3) {
+            const [x, y, z] = rd;
+            const r = Math.hypot(x, y, z) || 1;
+            ra = Math.atan2(y, x);
+            if (ra < 0) ra += 2 * Math.PI;
+            dec = Math.asin(z / r);
+          }
+        } catch {
+          /* pas de radec pour cet objet */
+        }
+        onSelect({ name: cleanName(desigs), ra, dec });
+      } catch {
+        /* moteur pas encore prêt */
+      }
+    }, 600);
+    return () => clearInterval(id);
+  }, [ready, onSelect]);
+
+  // Expose le calcul du centre de la vue (coords JNow) pour le « GoTo centre ».
+  useEffect(() => {
+    if (!getCenterRef) return;
+    getCenterRef.current = () => {
+      try {
+        const stel = stelRef.current;
+        const core = stel?.core;
+        if (!core || !core.observer) return null;
+        const conv =
+          typeof stel.convertFrame === "function"
+            ? stel.convertFrame.bind(stel)
+            : typeof core.convertFrame === "function"
+              ? core.convertFrame.bind(core)
+              : null;
+        if (!conv) return null;
+        const v = conv(core.observer, "VIEW", "JNOW", [0, 0, -1]);
+        if (!v || v.length < 3) return null;
+        const [x, y, z] = v;
+        const r = Math.hypot(x, y, z) || 1;
+        let ra = Math.atan2(y, x);
+        if (ra < 0) ra += 2 * Math.PI;
+        return { ra, dec: Math.asin(z / r) };
+      } catch {
+        return null;
+      }
+    };
+    return () => {
+      if (getCenterRef) getCenterRef.current = null;
+    };
+  }, [ready, getCenterRef]);
+
+  // Cadre du champ caméra : rectangle centré, redimensionné selon le zoom
+  // Stellarium (core.fov). Specs capteur = du driver (prop `sensor`). DOM direct.
+  useEffect(() => {
+    const fr = frameRef.current;
+    if (!ready || !optics?.show || !sensor) {
+      if (fr) fr.style.display = "none";
+      return;
+    }
+    const sensorWmm = (sensor.w_px * sensor.pixel_um) / 1000;
+    const sensorHmm = (sensor.h_px * sensor.pixel_um) / 1000;
+    const fovWrad = 2 * Math.atan(sensorWmm / (2 * optics.focal));
+    const fovHrad = 2 * Math.atan(sensorHmm / (2 * optics.focal));
+    let raf = 0;
+    const tick = () => {
+      const core = stelRef.current?.core;
+      const c = canvasRef.current;
+      if (core && c && fr && core.fov) {
+        const pxPerRad = c.clientHeight / core.fov; // core.fov = champ vertical
+        fr.style.display = "block";
+        fr.style.width = `${fovWrad * pxPerRad}px`;
+        fr.style.height = `${fovHrad * pxPerRad}px`;
+        if (frameLabelRef.current) {
+          frameLabelRef.current.textContent =
+            `${fmtFov((fovWrad * 180) / Math.PI)} × ${fmtFov((fovHrad * 180) / Math.PI)}`;
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(raf);
+  }, [ready, optics?.show, optics?.focal, sensor?.w_px, sensor?.h_px, sensor?.pixel_um]);
+
   return (
     <>
       <canvas ref={canvasRef} className="atlas stel-canvas" />
+      <div ref={frameRef} className="stel-fov" style={{ display: "none" }}>
+        <span ref={frameLabelRef} className="stel-fov-label" />
+      </div>
       {ready && (
         <button
           className="icon-btn stel-gear"
@@ -242,6 +404,37 @@ export default function StelSky({ visible }) {
                 onChange={(e) => setLoc([loc[0], Number(e.target.value)])}
               />
             </label>
+          </div>
+
+          <div className="stel-time">
+            <div className="stel-time-head">
+              <span className="stel-time-now">{fmtWhen(when)}</span>
+              <button className="stel-now" onClick={() => setWhen(new Date())}>
+                Maintenant
+              </button>
+            </div>
+            <label className="field" style={{ marginBottom: 10 }}>
+              Date d'observation
+              <input
+                type="date"
+                value={isoDate(when)}
+                onChange={(e) => e.target.value && setWhen(withDate(when, e.target.value))}
+              />
+            </label>
+            <label className="field">
+              Heure locale — {hhmm(when)}
+              <input
+                type="range"
+                min="0"
+                max="1439"
+                step="5"
+                value={when.getHours() * 60 + when.getMinutes()}
+                onChange={(e) => setWhen(withMinutes(when, Number(e.target.value)))}
+              />
+            </label>
+            <p className="muted" style={{ fontSize: "0.72rem", marginTop: 4 }}>
+              Glisse pour parcourir la nuit ou planifier une séance.
+            </p>
           </div>
 
           <div className="stel-toggles">

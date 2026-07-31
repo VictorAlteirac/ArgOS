@@ -11,7 +11,9 @@ import os
 import httpx
 
 from ..camera import Camera
+from ..filterwheel import FilterWheel
 from ..indi_client import INDIClient
+from ..mount import Mount
 from ..sequence import SequenceRunner
 from .base import (
     CameraBackend,
@@ -28,8 +30,10 @@ INDI_HOST = os.environ.get("AIRBERRY_INDI_HOST", "localhost")
 INDI_PORT = int(os.environ.get("AIRBERRY_INDI_PORT", "7624"))
 WEBMANAGER_URL = os.environ.get("AIRBERRY_WEBMANAGER", "http://localhost:8624")
 PROFILE_NAME = "AirBerry"
-PROFILE_DRIVERS = ["CCD Simulator", "GPhoto CCD"]
-PREFERRED_DEVICES = ["GPhoto CCD", "Canon DSLR", "CCD Simulator"]
+# ZWO CCD (ASI) + EQMod (monture HEQ5 via EQDIR) ajoutés le 2026-07-09 quand le
+# vrai matériel a été branché. Les drivers sans device présent sont inoffensifs.
+PROFILE_DRIVERS = ["CCD Simulator", "GPhoto CCD", "ZWO CCD", "ASI EFW", "EQMod Mount"]
+PREFERRED_DEVICES = ["ZWO CCD", "GPhoto CCD", "Canon DSLR", "CCD Simulator"]
 
 
 class IndiBackend(CameraBackend):
@@ -39,6 +43,8 @@ class IndiBackend(CameraBackend):
         self.indi = INDIClient(INDI_HOST, INDI_PORT)
         self.sequence = SequenceRunner(store, hub_broadcast)
         self.camera: Camera | None = None
+        self.mount: Mount | None = None
+        self.filterwheel: FilterWheel | None = None
 
     # ---- lifecycle -----------------------------------------------------
 
@@ -100,8 +106,11 @@ class IndiBackend(CameraBackend):
                 "device": self.camera.device if self.camera else None,
                 "connected": self.camera.connected if self.camera else False,
                 "exposing": self.camera.exposing if self.camera else False,
+                "sensor": self.camera.sensor() if self.camera else None,
             },
             "sequence": self.sequence.to_json(),
+            "mount": self._mount_status_fragment(),
+            "filter": self._filter_status_fragment(),
         }
 
     def sequence_running(self) -> bool:
@@ -156,11 +165,13 @@ class IndiBackend(CameraBackend):
         except (KeyError, TimeoutError) as exc:
             raise HardwareError(str(exc))
 
-    async def start_sequence(self, exposure: float, count: int, interval: float):
+    async def start_sequence(self, plan: dict):
         if self.camera is None or not self.camera.connected:
             raise NotConnectedError("caméra non connectée")
         try:
-            await self.sequence.start(self.camera, exposure, count, interval)
+            await self.sequence.start(
+                plan, self.camera, self._ensure_mount(), self._ensure_filterwheel()
+            )
         except RuntimeError as exc:
             raise BusyError(str(exc))
 
@@ -168,3 +179,119 @@ class IndiBackend(CameraBackend):
         if self.camera is None:
             raise NoCameraError("aucune caméra sélectionnée")
         await self.sequence.stop(self.camera)
+
+    # ---- monture -------------------------------------------------------
+
+    def _pick_mount_device(self):
+        devices = self.indi.telescope_devices()
+        if "EQMod Mount" in devices:
+            return "EQMod Mount"
+        return devices[0] if devices else None
+
+    def _ensure_mount(self):
+        if self.mount is None:
+            dev = self._pick_mount_device()
+            if dev:
+                self.mount = Mount(self.indi, dev)
+        return self.mount
+
+    def _mount_status_fragment(self) -> dict:
+        m = self._ensure_mount()
+        return m.status() if m else {"present": False, "connected": False}
+
+    def _require_mount(self) -> Mount:
+        m = self._ensure_mount()
+        if m is None:
+            raise DeviceNotFoundError("aucune monture vue sur le bus INDI")
+        if not m.connected:
+            raise NotConnectedError("monture non connectée")
+        return m
+
+    def mount_status(self) -> dict:
+        return self._mount_status_fragment()
+
+    async def mount_connect(self):
+        m = self._ensure_mount()
+        if m is None:
+            raise DeviceNotFoundError("aucune monture vue sur le bus INDI")
+        try:
+            await m.connect()
+        except (RuntimeError, TimeoutError) as exc:
+            raise HardwareError(str(exc))
+
+    async def mount_disconnect(self):
+        m = self._ensure_mount()
+        if m and m.connected:
+            await m.disconnect()
+
+    async def mount_move(self, direction: str, active: bool):
+        try:
+            await self._require_mount().move(direction, active)
+        except KeyError as exc:
+            raise HardwareError(str(exc))
+
+    async def mount_goto(self, ra: float, dec: float):
+        m = self._require_mount()
+        if m.status().get("parked"):
+            raise BusyError("monture parquée — déparque-la d'abord")
+        await m.goto(ra, dec)
+
+    async def mount_sync(self, ra: float, dec: float):
+        await self._require_mount().sync(ra, dec)
+
+    async def mount_set_rate(self, rate: str):
+        try:
+            await self._require_mount().set_rate(rate)
+        except KeyError as exc:
+            raise HardwareError(str(exc))
+
+    async def mount_set_tracking(self, on: bool):
+        await self._require_mount().set_tracking(on)
+
+    async def mount_set_park(self, parked: bool):
+        await self._require_mount().set_park(parked)
+
+    async def mount_abort(self):
+        await self._require_mount().abort()
+
+    # ---- roue à filtres ------------------------------------------------
+
+    def _pick_filter_device(self):
+        devices = self.indi.filterwheel_devices()
+        if "ASI EFW" in devices:
+            return "ASI EFW"
+        return devices[0] if devices else None
+
+    def _ensure_filterwheel(self):
+        if self.filterwheel is None:
+            dev = self._pick_filter_device()
+            if dev:
+                self.filterwheel = FilterWheel(self.indi, dev)
+        return self.filterwheel
+
+    def _filter_status_fragment(self) -> dict:
+        fw = self._ensure_filterwheel()
+        return fw.status() if fw else {"present": False, "connected": False}
+
+    def filter_status(self) -> dict:
+        return self._filter_status_fragment()
+
+    async def filter_connect(self):
+        fw = self._ensure_filterwheel()
+        if fw is None:
+            raise DeviceNotFoundError("aucune roue à filtres vue sur le bus INDI")
+        try:
+            await fw.connect()
+        except (RuntimeError, TimeoutError) as exc:
+            raise HardwareError(str(exc))
+
+    async def filter_disconnect(self):
+        fw = self._ensure_filterwheel()
+        if fw and fw.connected:
+            await fw.disconnect()
+
+    async def filter_set(self, slot: int):
+        fw = self._ensure_filterwheel()
+        if fw is None or not fw.connected:
+            raise NotConnectedError("roue à filtres non connectée")
+        await fw.set_filter(slot)

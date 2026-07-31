@@ -2,7 +2,7 @@
 # Déploiement AirBerry : build de la PWA, push sur le Pi, restart du service.
 set -euo pipefail
 
-PI="${AIRBERRY_PI:-astro@192.168.1.84}"
+PI="${AIRBERRY_PI:-astro@raspberrypi.local}"
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 
 echo "== Build PWA =="

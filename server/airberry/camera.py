@@ -51,6 +51,24 @@ class Camera:
         prop = self.client.get(self.device, "CCD_EXPOSURE")
         return bool(prop and prop.state == "Busy")
 
+    def sensor(self) -> dict | None:
+        """Dimensions du capteur (CCD_INFO) pour calculer le champ : résolution
+        (px) + taille de pixel (µm). None si la caméra ne les fournit pas."""
+        info = self.client.get(self.device, "CCD_INFO")
+        if not info:
+            return None
+
+        def _f(k):
+            try:
+                return float(info.elements.get(k))
+            except (TypeError, ValueError):
+                return None
+
+        w, h, px = _f("CCD_MAX_X"), _f("CCD_MAX_Y"), _f("CCD_PIXEL_SIZE")
+        if not (w and h and px):
+            return None
+        return {"w_px": int(w), "h_px": int(h), "pixel_um": px}
+
     def exposure_remaining(self) -> float:
         prop = self.client.get(self.device, "CCD_EXPOSURE")
         if prop and prop.state == "Busy":
@@ -130,21 +148,33 @@ class Camera:
         while not self._blob_queue.empty():
             self._blob_queue.get_nowait()
 
-    async def expose(self, seconds: float, timeout_margin: float = 90.0) -> Blob:
-        """Lance une pose et attend le BLOB (marge large : un DSLR télécharge lentement)."""
+    async def expose(self, seconds: float, timeout_margin: float = 45.0) -> Blob:
+        """Lance une pose et attend le BLOB. Échoue vite si le driver passe en
+        Alert (ex. USB coupé / sous-tension) au lieu d'attendre tout le timeout."""
+        # enableBLOB est PAR CONNEXION client : si la caméra a été seulement
+        # re-sélectionnée (driver déjà CONNECT=On) sans passer par connect(),
+        # il n'a jamais été renvoyé → aucune image n'arrive. On le garantit ici.
+        await self.client.enable_blob(self.device)
         self._drain_blobs()
         await self.client.set_number(
             self.device, "CCD_EXPOSURE", {"CCD_EXPOSURE_VALUE": seconds}
         )
-        try:
-            return await asyncio.wait_for(
-                self._blob_queue.get(), timeout=seconds + timeout_margin
-            )
-        except asyncio.TimeoutError:
-            raise RuntimeError(
-                f"aucune image reçue après {seconds + timeout_margin:.0f}s "
-                "(boîtier occupé ou déconnecté ?)"
-            )
+        loop = asyncio.get_event_loop()
+        deadline = loop.time() + seconds + timeout_margin
+        while loop.time() < deadline:
+            try:
+                return await asyncio.wait_for(self._blob_queue.get(), timeout=0.5)
+            except asyncio.TimeoutError:
+                prop = self.client.get(self.device, "CCD_EXPOSURE")
+                if prop and prop.state == "Alert":
+                    raise RuntimeError(
+                        "l'exposition a échoué côté driver (état Alert) — "
+                        "vérifie l'alimentation et l'USB de la caméra"
+                    )
+        raise RuntimeError(
+            f"aucune image reçue après {seconds + timeout_margin:.0f}s "
+            "(caméra occupée, déconnectée, ou sous-tension ?)"
+        )
 
     async def abort(self):
         prop = self.client.get(self.device, "CCD_ABORT_EXPOSURE")

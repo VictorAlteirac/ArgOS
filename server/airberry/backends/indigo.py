@@ -196,11 +196,21 @@ class IndigoBackend(CameraBackend):
 
     # ---- séquence via AGENT_IMAGER_BATCH -------------------------------
 
-    async def start_sequence(self, exposure: float, count: int, interval: float):
+    async def start_sequence(self, plan: dict):
         if not self._connected or self._device is None:
             raise NotConnectedError("caméra non connectée")
         if self.sequence_running():
             raise BusyError("une séquence est déjà en cours")
+
+        # INDIGO (non-prod) : exécute le 1er lot de la 1re cible via l'agent Imager.
+        # Le plan multi-cible/multi-filtre reste géré par le backend INDI.
+        try:
+            batch = plan["targets"][0]["batches"][0]
+            exposure = float(batch["exposure"])
+            count = int(batch["count"])
+            interval = 0.0
+        except (KeyError, IndexError, TypeError):
+            raise BusyError("plan vide")
 
         device = self._device
         session_dir = self.store.new_session_dir(device.replace(" ", "_"))

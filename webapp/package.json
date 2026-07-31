@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/chakra-petch": "^5.2.7",
+    "@fontsource/ibm-plex-mono": "^5.2.7",
     "aladin-lite": "^3.9.0-beta",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

@@ -2,7 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
 // En dev sur le PC, /api est proxifié vers le Pi.
-const PI = "http://192.168.1.84:8080";
+const PI = "http://raspberrypi.local:8080";
 
 export default defineConfig({
   plugins: [react()],

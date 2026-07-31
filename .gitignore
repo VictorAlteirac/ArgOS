@@ -14,3 +14,6 @@ webapp/*.mjs
 
 # données locales
 airberry-data/
+
+# config locale Claude Code (machine)
+.claude/settings.local.json
